@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Contracts\Infrastructure\" />
+    <Folder Include="Contracts\Persistance\Repositories\" />
+    <Folder Include="Features\FeatureFlag\Audit\Get\" />
+    <Folder Include="Features\Security\Authenticate\" />
+    <Folder Include="Features\Security\Loggout\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FeatureFlagSystem.Domain\UnoSquare.FeatureFlagSystem.Domain.csproj" />
+    <ProjectReference Include="..\UnoSquare.FeatureFlagSystem.SharedKernel\UnoSquare.FeatureFlagSystem.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

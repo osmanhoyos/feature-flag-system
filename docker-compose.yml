@@ -1,0 +1,112 @@
+# ====================
+# Docker Compose - Feature Flag System
+# Development environment
+# ====================
+
+version: '3.9'
+
+services:
+  # ========== SQL Server Database ==========
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: featureflag-sqlserver
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}
+      MSSQL_PID: ${MSSQL_PID:-Developer}
+    ports:
+      - "${SQLSERVER_PORT:-1433}:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P ${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd} -Q 'SELECT 1' -C || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - featureflag-network
+
+  # ========== Redis Cache ==========
+  redis:
+    image: redis:7-alpine
+    container_name: featureflag-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - featureflag-network
+
+  # ========== Backend API ==========
+  backend:
+    build:
+      context: ./src/backend
+      dockerfile: Dockerfile
+    container_name: featureflag-backend
+    restart: unless-stopped
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:80
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=FeatureFlagSystem;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd};TrustServerCertificate=True"
+      ConnectionStrings__Redis: "redis:6379"
+    ports:
+      - "${BACKEND_PORT:-5000}:80"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - featureflag-network
+
+  # ========== Frontend UI ==========
+  frontend:
+    build:
+      context: ./src/frontend/feature-flag-ui
+      dockerfile: Dockerfile
+    container_name: featureflag-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_URL: ${API_URL:-http://backend:80}
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    networks:
+      - featureflag-network
+
+# ========== Networks ==========
+networks:
+  featureflag-network:
+    driver: bridge
+    name: featureflag-network
+
+# ========== Volumes ==========
+volumes:
+  sqlserver_data:
+    name: featureflag_sqlserver_data
+  redis_data:
+    name: featureflag_redis_data

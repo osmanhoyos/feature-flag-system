@@ -1,0 +1,6 @@
+@FeatureFlagSystem.Api_HostAddress = http://localhost:5089
+
+GET {{FeatureFlagSystem.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

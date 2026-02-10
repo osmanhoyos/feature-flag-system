@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Project Path="FeatureFlagSystem.Api/UnoSquare.FeatureFlagSystem.Api.csproj" Id="dee4c458-613c-4a9e-971f-972377eb065d" />
+  <Project Path="FeatureFlagSystem.Application/UnoSquare.FeatureFlagSystem.Application.csproj" Id="5b64f924-b3d0-428c-a017-432f11edc331" />
+  <Project Path="FeatureFlagSystem.Domain/UnoSquare.FeatureFlagSystem.Domain.csproj" Id="cc8cb6a1-6cbe-4eb7-a004-7ccf259b6acd" />
+  <Project Path="FeatureFlagSystem.Infrastructure/UnoSquare.FeatureFlagSystem.Infrastructure.csproj" Id="bb8c6d82-7266-4cd1-8665-b300e0e7c0f1" />
+  <Project Path="FeatureFlagSystem.Tests/UnoSquare.FeatureFlagSystem.Tests.csproj" Id="421f225d-5ef4-47b5-a7ea-7caedbdd7d31" />
+  <Project Path="UnoSquare.FeatureFlagSystem.SharedKernel/UnoSquare.FeatureFlagSystem.SharedKernel.csproj" Id="8a6b3cf0-05cd-4dad-b7d9-007f75507c06" />
+</Solution>

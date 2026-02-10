@@ -1,0 +1,43 @@
+<div class="container">
+  <div class="header">
+    <h1>Feature Flags</h1>
+    <button mat-raised-button color="primary" (click)="createFlag()">
+      <mat-icon>add</mat-icon> New Flag
+    </button>
+  </div>
+
+  <table mat-table [dataSource]="flags" *ngIf="!loading">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Name</th>
+      <td mat-cell *matCellDef="let flag">{{ flag.name }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="key">
+      <th mat-header-cell *matHeaderCellDef>Key</th>
+      <td mat-cell *matCellDef="let flag">{{ flag.key }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="isActive">
+      <th mat-header-cell *matHeaderCellDef>Active</th>
+      <td mat-cell *matCellDef="let flag">
+        <mat-icon [color]="flag.isActive ? 'primary' : 'warn'">
+          {{ flag.isActive ? 'check_circle' : 'cancel' }}
+        </mat-icon>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Actions</th>
+      <td mat-cell *matCellDef="let flag">
+        <button mat-icon-button (click)="editFlag(flag.id)"><mat-icon>edit</mat-icon></button>
+        <button mat-icon-button (click)="configureFlag(flag.id)"><mat-icon>settings</mat-icon></button>
+        <button mat-icon-button (click)="deleteFlag(flag.id)"><mat-icon>delete</mat-icon></button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="['name', 'key', 'isActive', 'actions']"></tr>
+    <tr mat-row *matRowDef="let row; columns: ['name', 'key', 'isActive', 'actions'];"></tr>
+  </table>
+
+  <mat-spinner *ngIf="loading"></mat-spinner>
+</div>

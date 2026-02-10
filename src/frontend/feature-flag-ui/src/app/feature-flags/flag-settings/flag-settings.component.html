@@ -1,0 +1,23 @@
+<div class="container">
+  <h1>Settings: {{ flag?.name }}</h1>
+
+  <mat-card *ngFor="let env of environments">
+    <mat-card-header>
+      <mat-card-title>{{ env.name }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <mat-slide-toggle [(ngModel)]="settings[env.id].isEnabled">
+        Enabled
+      </mat-slide-toggle>
+      
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Rollout %</mat-label>
+        <input matInput type="number" [(ngModel)]="settings[env.id].rolloutPercentage" min="0" max="100">
+      </mat-form-field>
+
+      <button mat-raised-button color="primary" (click)="saveSetting(env.id)">
+        Save
+      </button>
+    </mat-card-content>
+  </mat-card>
+</div>

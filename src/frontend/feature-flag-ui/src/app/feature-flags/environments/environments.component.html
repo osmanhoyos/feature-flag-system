@@ -1,0 +1,12 @@
+<div class="container">
+  <h1>Environments</h1>
+  <mat-card *ngFor="let env of environments">
+    <mat-card-header>
+      <mat-card-title>{{ env.name }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <p>{{ env.description }}</p>
+    </mat-card-content>
+  </mat-card>
+  <mat-spinner *ngIf="loading"></mat-spinner>
+</div>

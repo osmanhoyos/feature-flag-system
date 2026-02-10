@@ -1,0 +1,18 @@
+<div class="container">
+  <h1>Dashboard</h1>
+  <div *ngIf="!loading" class="stats">
+    <mat-card>
+      <mat-card-content>
+        <h2>{{ totalFlags }}</h2>
+        <p>Total Flags</p>
+      </mat-card-content>
+    </mat-card>
+    <mat-card>
+      <mat-card-content>
+        <h2>{{ activeFlags }}</h2>
+        <p>Active Flags</p>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <mat-spinner *ngIf="loading"></mat-spinner>
+</div>

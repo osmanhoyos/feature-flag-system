@@ -1,0 +1,782 @@
+openapi: 3.0.3
+info:
+  title: Feature Flag Management API
+  description: API for managing multi-environment feature flags
+  version: 1.0.0
+  contact:
+    name: Tech Team
+    email: tech@example.com
+
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local development
+  - url: https://api-dev.featureflags.com/api/v1
+    description: Development
+  - url: https://api-staging.featureflags.com/api/v1
+    description: Staging
+  - url: https://api.featureflags.com/api/v1
+    description: Production
+
+tags:
+  - name: Feature Flags
+    description: CRUD operations for flags
+  - name: Evaluation
+    description: Flag evaluation (high performance)
+  - name: Environments
+    description: Environment management
+  - name: Settings
+    description: Per-environment configuration
+  - name: History
+    description: Change history
+  - name: Audit
+    description: System audit logs
+  - name: Tags
+    description: Tags for organizing flags
+  - name: Health
+    description: Health checks
+
+paths:
+  # ==================== FEATURE FLAGS ====================
+  /featureflags:
+    get:
+      tags: [Feature Flags]
+      summary: List all feature flags
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Paginated list of flags
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedFeatureFlagResponse'
+    
+    post:
+      tags: [Feature Flags]
+      summary: Create a new flag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFeatureFlagRequest'
+      responses:
+        '201':
+          description: Flag created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlagDto'
+        '400':
+          description: Validation failed
+
+  /featureflags/{id}:
+    get:
+      tags: [Feature Flags]
+      summary: Get a flag by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Flag found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlagDto'
+        '404':
+          description: Flag not found
+    
+    put:
+      tags: [Feature Flags]
+      summary: Update an existing flag
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFeatureFlagRequest'
+      responses:
+        '200':
+          description: Flag updated
+        '404':
+          description: Flag not found
+    
+    delete:
+      tags: [Feature Flags]
+      summary: Delete a flag (soft delete)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Flag deleted
+        '404':
+          description: Flag not found
+
+  # ==================== EVALUATION ====================
+  /evaluate:
+    post:
+      tags: [Evaluation]
+      summary: Evaluate multiple flags
+      description: Main endpoint for flag evaluation - must be < 200ms P95
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluateFlagsRequest'
+      responses:
+        '200':
+          description: Evaluation completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: object
+                    additionalProperties:
+                      type: boolean
+
+  # ==================== ENVIRONMENTS ====================
+  /environments:
+    get:
+      tags: [Environments]
+      summary: List all environments
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: List of environments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedEnvironmentResponse'
+    
+    post:
+      tags: [Environments]
+      summary: Create a new environment
+      description: Allow creating custom environments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                key:
+                  type: string
+                displayOrder:
+                  type: integer
+      responses:
+        '201':
+          description: Environment created
+
+  /environments/{id}:
+    put:
+      tags: [Environments]
+      summary: Update an environment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Updated
+
+  # ==================== SETTINGS (per-environment config) ====================
+  /flags/{flagId}/environments/{environmentId}/settings:
+    get:
+      tags: [Settings]
+      summary: Get settings for a flag in an environment
+      parameters:
+        - name: flagId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: environmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Settings found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagEnvironmentSettingDto'
+    
+    post:
+      tags: [Settings]
+      summary: Create/update settings for an environment
+      parameters:
+        - name: flagId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: environmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrUpdateSettingRequest'
+      responses:
+        '200':
+          description: Settings updated
+    
+    delete:
+      tags: [Settings]
+      summary: Delete settings for an environment
+      parameters:
+        - name: flagId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: environmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Settings deleted
+
+  /flags/{flagId}/environments:
+    get:
+      tags: [Settings]
+      summary: List all settings for a flag
+      description: Returns configuration for ALL environments for a flag
+      parameters:
+        - name: flagId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of settings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlagEnvironmentSettingDto'
+
+  /environments/{environmentKey}/flags:
+    get:
+      tags: [Settings]
+      summary: List active flags in an environment
+      description: Filter by environment key (dev, staging, prod)
+      parameters:
+        - name: environmentKey
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [dev, staging, prod]
+      responses:
+        '200':
+          description: Flags in environment
+
+  # ==================== PUBLISH / ROLLBACK ====================
+  /environments/{environmentKey}/flags/{flagKey}/publish:
+    post:
+      tags: [Settings]
+      summary: Publish a flag to an environment
+      description: Activates a specific version of the flag in the environment
+      parameters:
+        - name: environmentKey
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: flagKey
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                versionNumber:
+                  type: integer
+      responses:
+        '200':
+          description: Flag published
+
+  /environments/{environmentKey}/flags/{flagKey}/rollback:
+    post:
+      tags: [Settings]
+      summary: Rollback a flag
+      description: Reverts to a previous version
+      parameters:
+        - name: environmentKey
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: flagKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rollback successful
+
+  # ==================== HISTORY ====================
+  /flags/{flagId}/history:
+    get:
+      tags: [History]
+      summary: Change history for a flag
+      parameters:
+        - name: flagId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of changes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistoryDto'
+
+  # ==================== AUDIT LOGS ====================
+  /auditlogs:
+    get:
+      tags: [Audit]
+      summary: List system audit logs
+      parameters:
+        - name: entityType
+          in: query
+          schema:
+            type: string
+          description: Filter by entity type (e.g. FeatureFlag)
+        - name: entityId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: List of audit logs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedAuditLogResponse'
+
+  # ==================== TAGS ====================
+  /tags:
+    get:
+      tags: [Tags]
+      summary: List all tags
+      description: Tags for organizing and categorizing flags
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: List of tags
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedTagResponse'
+
+  # ==================== HEALTH CHECKS ====================
+  /health:
+    get:
+      tags: [Health]
+      summary: Basic health check
+      responses:
+        '200':
+          description: System healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: Healthy
+
+  /health/live:
+    get:
+      tags: [Health]
+      summary: Liveness probe for Kubernetes
+      description: Verifies the process is alive
+      responses:
+        '200':
+          description: Process alive
+
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe for Kubernetes
+      description: Verifies the system can receive traffic (DB + Redis)
+      responses:
+        '200':
+          description: System ready to receive traffic
+        '503':
+          description: System unavailable
+
+  # ==================== METRICS ====================
+  /metrics:
+    get:
+      tags: [Health]
+      summary: Prometheus metrics
+      description: Expose metrics for Prometheus scraping
+      responses:
+        '200':
+          description: Metrics in Prometheus format
+          content:
+            text/plain:
+              schema:
+                type: string
+
+# ==================== SCHEMAS ====================
+components:
+  schemas:
+    FeatureFlagDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          example: "new-checkout-flow"
+        name:
+          type: string
+          example: "New Checkout Flow"
+        description:
+          type: string
+        type:
+          type: string
+          enum: [Boolean, Percentage, UserSegment]
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateFeatureFlagRequest:
+      type: object
+      required: [key, name, type, createdBy]
+      properties:
+        key:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [Boolean, Percentage, UserSegment]
+        createdBy:
+          type: string
+
+    UpdateFeatureFlagRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    FlagEnvironmentSettingDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        featureFlagId:
+          type: string
+          format: uuid
+        environmentId:
+          type: string
+          format: uuid
+        isEnabled:
+          type: boolean
+        rolloutPercentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+        targetedUserIds:
+          type: string
+          description: JSON array as string
+          example: '["user-123", "user-456"]'
+        targetedEmails:
+          type: string
+          description: JSON array as string
+          example: '["admin@example.com"]'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateOrUpdateSettingRequest:
+      type: object
+      properties:
+        isEnabled:
+          type: boolean
+          default: false
+        rolloutPercentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 0
+        targetedUserIds:
+          type: string
+          example: '["user1", "user2"]'
+        targetedEmails:
+          type: string
+          example: '["admin@example.com"]'
+
+    EvaluateFlagsRequest:
+      type: object
+      required: [environmentKey, subjectId, flagKeys]
+      properties:
+        environmentKey:
+          type: string
+          example: "prod"
+        subjectId:
+          type: string
+          example: "user-12345"
+        flagKeys:
+          type: array
+          items:
+            type: string
+          example: ["new-checkout", "dark-mode"]
+        attributes:
+          type: object
+          additionalProperties: true
+          example:
+            email: "user@example.com"
+            plan: "premium"
+
+    EnvironmentDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Production"
+        key:
+          type: string
+          example: "prod"
+        isActive:
+          type: boolean
+        displayOrder:
+          type: integer
+
+    HistoryDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        featureFlagId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+          example: "IsEnabled"
+        oldValue:
+          type: string
+        newValue:
+          type: string
+        changedBy:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
+        details:
+          type: string
+
+    AuditLogDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        entityType:
+          type: string
+          example: "FeatureFlag"
+        entityId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          example: "Update"
+        userName:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        changes:
+          type: string
+          description: JSON string with changes
+
+    TagDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "frontend"
+
+    PagedFeatureFlagResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureFlagDto'
+        totalCount:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalPages:
+          type: integer
+
+    PagedEnvironmentResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnvironmentDto'
+        totalCount:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    PagedAuditLogResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogDto'
+        totalCount:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    PagedTagResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagDto'
+        totalCount:
+          type: integer
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authentication
+
+# Note: Authentication pending implementation
+# security:
+#   - BearerAuth: []

@@ -1,0 +1,30 @@
+<div class="container">
+  <h1>{{ isEdit ? 'Edit' : 'New' }} Flag</h1>
+  <mat-card>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Key</mat-label>
+          <input matInput formControlName="key">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea matInput formControlName="description" rows="3"></textarea>
+        </mat-form-field>
+
+        <mat-checkbox formControlName="isActive">Active</mat-checkbox>
+
+        <div class="actions">
+          <button mat-button type="button" routerLink="/flags/list">Cancel</button>
+          <button mat-raised-button color="primary" type="submit">Save</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,0 +1,48 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docker
+docker-compose*.yml
+Dockerfile
+.dockerignore
+
+# Documentation
+*.md
+docs/
+kubernetes/
+
+# Build artifacts
+**/bin/
+**/obj/
+**/dist/
+**/node_modules/
+**/.angular/
+**/coverage/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+**/logs/
+*.log
+
+# Environment
+.env
+.env.local
+*.env.*
+
+# Testing
+**/*.Test/
+**/*.Tests/
